@@ -221,7 +221,7 @@ export const CURRENT_RELEASE_NOTES: {
   sections: ReleaseNoteSection[];
 } = {
   summary: '新对话归属更清晰：顶部「新建对话」统一进「最近对话」，工作区对话只从工作区里新建或右键移入。',
-  publishedAt: '2026-12-03T00:00:00Z',
+  publishedAt: '2026-12-02T19:10:16Z',
   sections: [
     {
       title: '本次调整（0.0.4a）',
