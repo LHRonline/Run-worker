@@ -216,9 +216,12 @@ export interface ReleaseNoteSection {
 
 export const CURRENT_RELEASE_NOTES: {
   summary: string;
+  /** 该版本在 GitHub 上的发布时间（UTC ISO），与展示内容同版本 */
+  publishedAt: string;
   sections: ReleaseNoteSection[];
 } = {
   summary: '更快、更省 token：关键词命中直接路由、知识检索与路由并行、历史摘要转为后台任务；更新通道也整理成 stable 正式版与 beta 前瞻版。',
+  publishedAt: '2026-12-02T06:10:55Z',
   sections: [
     {
       title: '本次优化（0.0.4）',

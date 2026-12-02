@@ -560,6 +560,13 @@ async function main() {
         while (tries++ < 50 && !q('.overlay')) await sleep(100);
         const ov = q('.overlay');
         if (!ov) throw new Error('点击后未出现 .overlay 弹窗（被设置页遮挡）');
+        const sub = ov.querySelector('.modal-head .sub');
+        const subText = sub ? (sub.textContent || '') : '';
+        const expected = new Date('2026-12-02T06:10:55Z');
+        const pad = (n) => String(n).padStart(2, '0');
+        const label = expected.getFullYear() + '-' + pad(expected.getMonth() + 1) + '-' + pad(expected.getDate()) + ' ' + pad(expected.getHours()) + ':' + pad(expected.getMinutes());
+        if (!subText.includes(label)) throw new Error('更新内容日期不是 0.0.4 的发布时间(' + label + ')：' + subText);
+        if (subText.includes('2026-11-12')) throw new Error('更新内容仍显示旧日期：' + subText);
         const settings = q('.settings-overlay');
         const zOv = parseInt(getComputedStyle(ov).zIndex || '0', 10);
         const zSet = parseInt(getComputedStyle(settings).zIndex || '0', 10);
