@@ -551,6 +551,8 @@ async function main() {
         if (!upd) throw new Error('未找到「更新」分组按钮');
         click(upd);
         await sleep(250);
+        const feedRow = qa('.set-row').find((r) => (r.textContent || '').includes('更新源'));
+        if (feedRow) throw new Error('设置页仍显示「更新源」输入框');
         const link = qa('button, a').find((e) => (e.textContent || '').includes('查看本次更新内容'));
         if (!link) throw new Error('未找到「查看本次更新内容」按钮');
         click(link);

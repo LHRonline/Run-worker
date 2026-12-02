@@ -308,6 +308,29 @@ export class ChatService {
     return base;
   }
 
+  /** 知识库检索单独封装，便于与路由 / 摘要并行执行 */
+  private async searchKnowledge(text: string): Promise<{ context: string; citations: Citation[] }> {
+    try {
+      if (this.ctx.kb.stats().sources <= 0) return { context: '', citations: [] };
+      const hits = await this.ctx.kb.search(text.slice(0, 400), 5);
+      if (hits.length === 0) return { context: '', citations: [] };
+      return {
+        context: hits
+          .map((h, i) => `[${i + 1}] ${h.title}（${h.path}）\n${h.snippet.trim()}`)
+          .join('\n\n'),
+        citations: hits.map((h) => ({
+          title: h.title,
+          sourcePath: h.path,
+          snippet: h.snippet.slice(0, 300),
+          score: h.score,
+        })),
+      };
+    } catch (err) {
+      this.ctx.log.warn('[chat] 知识库检索失败', err);
+      return { context: '', citations: [] };
+    }
+  }
+
   /** 合并本次请求的临时覆盖项 */
   private effectiveSettings(base: Settings, overrides?: ChatSendRequest['overrides']): Settings {
     if (!overrides) return base;
@@ -345,6 +368,9 @@ export class ChatService {
       ended = true;
       emitRun({ type: 'run:end', runId, status, messageId, error });
     };
+    // try 块里的 let 在 catch / finally 不可见，提前放到外层
+    let startCompression: (() => void) | undefined;
+    let releaseCompressionWrite: (() => void) | undefined;
     try {
     const settings = this.effectiveSettings(this.ctx.settings(), req.overrides);
     const thinkingVisible = settings.thinking.enabled;
@@ -380,57 +406,57 @@ export class ChatService {
       status: 'done',
     };
 
-    // 1) 先做历史压缩与历史还原（不含本条新消息）
-    let summaryForHistory: string | undefined = conv.summary;
+    // 1) 历史压缩改到后台：主请求先发出，摘要完成后再落到最新会话，不阻塞当前回复
+    let kbContext = '';
+    let kbCitations: Citation[] = [];
+    const kbPromise = this.searchKnowledge(req.text);
+
     if (resolved.target && settings.tokenSave.enabled) {
+      const targetForSummary = resolved.target;
       const plan = planCompression(conv.messages, settings.tokenSave.compressThreshold);
       if (plan) {
-        try {
-          const older = conv.summary ? `【已有摘要】${conv.summary}\n\n` : '';
-          const digest = await completeText(
-            resolved.target,
-            `${older}${renderForSummary(plan.older)}`,
-            { system: SUMMARY_SYSTEM, maxTokens: 600, temperature: 0.2, signal, timeoutMs: 40_000 },
-          );
-          if (digest.trim()) {
-            conv.summary = digest.trim();
-            summaryForHistory = conv.summary;
-            conv.messages = [makeSummaryMessage(conv.summary), ...plan.recent];
-            notify('info', '历史对话已压缩为摘要，以节省 token。');
-          }
-        } catch {
-          // 摘要失败不影响主流程
-        }
+        let signalMainStarted!: () => void;
+        let signalMainDone!: () => void;
+        const mainStarted = new Promise<void>((resolve) => { signalMainStarted = resolve; });
+        const mainDone = new Promise<void>((resolve) => { signalMainDone = resolve; });
+        startCompression = () => signalMainStarted();
+        releaseCompressionWrite = () => signalMainDone();
+        const olderIds = new Set(plan.older.map((m) => m.id).filter(Boolean));
+        const older = conv.summary ? `【已有摘要】${conv.summary}\n\n` : '';
+        const summaryInput = `${older}${renderForSummary(plan.older)}`;
+        void (async () => {
+          await mainStarted;
+          const digest = (
+            await completeText(
+              targetForSummary,
+              summaryInput,
+              { system: SUMMARY_SYSTEM, maxTokens: 600, temperature: 0.2, signal, timeoutMs: 40_000 },
+            )
+          ).trim();
+          await mainDone;
+          if (!digest || signal.aborted || this.isDeleted(conv.id)) return;
+          const latest = this.ctx.store.getConversation(conv.id);
+          if (!latest) return;
+          latest.summary = digest;
+          latest.messages = [
+            makeSummaryMessage(digest),
+            ...latest.messages.filter((m) => !olderIds.has(m.id)),
+          ];
+          this.ctx.store.saveConversation(latest);
+          notify('info', '历史对话已压缩为摘要，以节省 token。');
+        })().catch((err) => {
+          this.ctx.log.warn('[chat] 后台历史压缩失败（已忽略）', err);
+        }).finally(() => signalMainDone());
       }
     }
 
     const history = conversationToMessages(conv, {
       maxHistoryMessages: settings.tokenSave.enabled ? settings.tokenSave.maxHistoryMessages : 200,
       skipReasoningResend: settings.tokenSave.skipReasoningResend,
-      summary: summaryForHistory,
+      summary: conv.summary,
     });
 
-    // 2) 知识库预检索
-    let kbContext = '';
-    let kbCitations: Citation[] = [];
-    try {
-      if (this.ctx.kb.stats().sources > 0) {
-        const hits = await this.ctx.kb.search(req.text.slice(0, 400), 5);
-        if (hits.length > 0) {
-          kbContext = hits
-            .map((h, i) => `[${i + 1}] ${h.title}（${h.path}）\n${h.snippet.trim()}`)
-            .join('\n\n');
-          kbCitations = hits.map((h) => ({
-            title: h.title,
-            sourcePath: h.path,
-            snippet: h.snippet.slice(0, 300),
-            score: h.score,
-          }));
-        }
-      }
-    } catch (err) {
-      this.ctx.log.warn('[chat] 知识库检索失败', err);
-    }
+    // 2) 知识库检索与后面的路由并行跑，主循环前再取结果
 
     // 3) 落用户消息
     conv.messages.push(userMessage);
@@ -568,6 +594,10 @@ export class ChatService {
       }
     }
 
+    const kb = await kbPromise;
+    kbContext = kb.context;
+    kbCitations = kb.citations;
+
     /* ---------------------------- 主循环 ---------------------------- */
     const workspaceDir = this.workspaceFor(conv);
     const messages: LlmMessage[] = [{ role: 'system', content: this.systemPrompt(settings, agent, kbContext, workspaceDir, conv.workspaceId) }, ...history];
@@ -602,6 +632,7 @@ export class ChatService {
           if (thinkingVisible) emitRun({ type: 'run:thinking', runId, delta });
         },
         onStepStart: (step) => emitRun({ type: 'run:step', runId, step }),
+        onRequestStart: startCompression,
       });
       content = result.text;
       thinking = thinkingVisible ? result.reasoning : '';
@@ -731,6 +762,8 @@ export class ChatService {
       this.ctx.log.error('[chat] run 意外中断，已补发 run:end', fatal);
       end('error');
       return { text: '', conversationId: conv.id };
+    } finally {
+      releaseCompressionWrite?.();
     }
   }
 

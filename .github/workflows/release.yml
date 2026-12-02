@@ -52,17 +52,37 @@ jobs:
       - name: 规整安装包文件名
         shell: bash
         run: |
-          # electron-builder 会把 0.0.3a 规范化成 0.0.3-a，这里改回与版本号一致的写法，
-          # 避免 Release 里同时出现两个功能相同的 exe。
+          # electron-builder 会把 0.0.4a 规范化成 0.0.4-a；统一改成
+          # Run-worker-<版本>-Windows-x64-setup.exe，跟 README 的安装说明一致。
           shopt -s nullglob
           for f in release/*.exe; do
             base=$(basename "$f")
-            new=$(echo "$base" | sed -E 's/^Run-worker-([0-9]+(\.[0-9]+)*)-([a-z]+)-setup\.exe$/Run-worker-\1\3-setup.exe/')
-            if [ "$base" != "$new" ]; then
+            new=""
+            if [[ "$base" =~ ^Run-worker-([0-9]+\.[0-9]+\.[0-9]+)-([a-z]+)-setup\.exe$ ]]; then
+              new="Run-worker-${BASH_REMATCH[1]}${BASH_REMATCH[2]}-Windows-x64-setup.exe"
+            elif [[ "$base" =~ ^Run-worker-([0-9]+\.[0-9]+\.[0-9]+)-setup\.exe$ ]]; then
+              new="Run-worker-${BASH_REMATCH[1]}-Windows-x64-setup.exe"
+            fi
+            if [ -n "$new" ] && [ "$base" != "$new" ]; then
               mv "$f" "release/$new"
               echo "重命名：$base -> $new"
+              if [ -f release/latest.yml ]; then
+                sed -i "s|^  url: .*|  url: https://github.com/LHRonline/Run-worker/releases/download/${GITHUB_REF_NAME}/${new}|" release/latest.yml
+              fi
             fi
           done
+
+      - name: 判定发布通道
+        id: channel
+        shell: bash
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          # 字母后缀（0.0.3a~d、0.0.4a）以及 -beta/-rc 都归 beta 前瞻版
+          if [[ "$tag" == *-* || "$tag" =~ [0-9][A-Za-z]+$ ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: 校验产物
         shell: bash
@@ -76,7 +96,7 @@ jobs:
           name: Run worker ${{ github.ref_name }}
           tag_name: ${{ github.ref_name }}
           draft: false
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ steps.channel.outputs.prerelease == 'true' }}
           generate_release_notes: true
           fail_on_unmatched_files: false
           files: |

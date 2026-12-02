@@ -98,8 +98,8 @@ const ROUTE_SYSTEM = [
 export async function routeTask(opts: RouteOptions): Promise<RouteDecision> {
   const { text, current, settings, target } = opts;
   const fallback = ruleRoute(text, current, settings.agent.autoDelegate);
-  if (!settings.agent.autoDelegate) return fallback;
-  if (!target) return fallback;
+  // 关键词已经明确命中时直接采用规则，省掉一次路由请求与首字等待
+  if (!settings.agent.autoDelegate || fallback.reason === '关键词规则命中' || !target) return fallback;
 
   try {
     const raw = await completeText(target, `用户消息：\n${text.slice(0, 1200)}`, {
@@ -172,6 +172,8 @@ export interface LoopOptions {
   onReasoning(text: string): void;
   /** 进入第 2 轮及以后的工具循环时触发，界面据此清掉上一轮的过渡文本 */
   onStepStart?(step: number): void;
+  /** 每次即将发起模型请求时触发，供后台任务错开首字延迟 */
+  onRequestStart?(): void;
 }
 
 export interface LoopResult {
@@ -318,6 +320,7 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
     // 因此不会重复推送同一段；中间轮文本也不会并入最终返回值。
     let roundText = '';
     let roundReasoning = '';
+    opts.onRequestStart?.();
     const res = await streamChat({
       target: opts.target,
       messages,

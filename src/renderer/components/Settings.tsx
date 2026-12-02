@@ -1060,8 +1060,8 @@ export function Settings() {
                   </div>
                 </div>
 
-                <SetCard title="更新策略" sub="通道与更新源">
-                  <SettingRow title="更新通道" desc="beta 通道会更早拿到新功能，但稳定性较低。">
+                <SetCard title="更新策略" sub="正式版与前瞻版">
+                  <SettingRow title="更新通道" desc="stable 只发正式版；beta 包含 a/b/c/d 等字母前瞻版，更新更快但可能不够稳。">
                     <Seg<UpdateChannel>
                       value={draft.update.channel}
                       onChange={(v) => patch((d) => (d.update.channel = v))}
@@ -1069,13 +1069,6 @@ export function Settings() {
                         { value: 'stable', label: 'stable' },
                         { value: 'beta', label: 'beta' },
                       ]}
-                    />
-                  </SettingRow>
-                  <SettingRow title="更新源" desc="GitHub owner/repo 或版本清单 JSON 地址。">
-                    <input
-                      className="input mono-text"
-                      value={draft.update.feed}
-                      onChange={(e) => patch((d) => (d.update.feed = e.target.value))}
                     />
                   </SettingRow>
                   <SettingRow title="启动时自动检查" desc="启动后静默检查一次，有新版时在侧栏提示。">

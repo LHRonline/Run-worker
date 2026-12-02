@@ -4,26 +4,23 @@
 
 <img src="assets/cover.png" alt="Run worker" width="100%" />
 
-**A desktop AI agent that gets stuff done. It figures out which helper to call, actually runs the commands, plugs into your MCP tools, and searches your local files — without burning tokens on fluff.**
+**A desktop agent that actually does the work. It picks the right helper, runs commands on your machine, plugs into your MCP tools, and searches your local files — without wasting tokens on small talk.**
 
-![version](https://img.shields.io/badge/version-0.0.3d-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
+![version](https://img.shields.io/badge/version-0.0.4-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
 
 ---
 
-## What it can do
+## What you get
 
-| Thing | What you get |
-| --- | --- |
-| A team of agents | One orchestrator hands your request to 7 specialists — code, images, 3D, video, computer control, research, data |
-| Real actions | Reads and writes files, runs shell commands and Python, makes images, edits video, digs through your local docs — you see every step |
-| Your choice of model | DeepSeek, free models on OpenRouter, Groq, SiliconFlow, local Ollama — basically anything that speaks the OpenAI API |
-| Free out of the box | Six presets ready to go, free-first mode picks a free model for you, or run Ollama locally with zero cost and no internet |
-| Local knowledge base | Point it at your folders, ask questions, get answers with citations. Nothing leaves your machine |
-| Remembers things | Keeps your preferences and instructions. Hit "Correct this" on a reply and it won't make the same mistake twice |
-| Separate workspaces | Every folder has its own memory and files, so projects don't bleed into each other |
-| Scheduled jobs | Set it and forget it — cron, intervals, or one-off runs, with results saved to your knowledge base |
-| Easy updates | Checks for new versions, downloads, verifies SHA-256, installs quietly. You just click once |
-| Easy on tokens | Summarizes old history, trims long tool output, and skips the small talk by default |
+- **A little team of agents.** The orchestrator hands things to specialists for code, images, 3D, video, computer control, research, and data.
+- **Real actions, not just chat.** It reads and writes files, runs shell commands and Python, makes images, edits video, and digs through local docs. Every step is visible.
+- **Your model, your call.** DeepSeek, free OpenRouter models, Groq, SiliconFlow, local Ollama — anything that speaks the OpenAI API works.
+- **Free options built in.** Six provider presets, free-first mode, and Ollama for fully offline, zero-cost runs.
+- **Local knowledge base.** Point it at a folder, ask questions, get answers with sources. Nothing leaves your machine.
+- **It remembers.** Preferences, facts, and corrections stick around. Workspace memory stays separate so projects don't bleed into each other.
+- **Scheduled runs.** Cron, intervals, or one-off jobs, with results saved back to the knowledge base.
+- **Quiet, cheap updates.** Checks, downloads, verifies SHA-256, and installs with one click. Plain-number versions are stable; `a`/`b`/`c`/`d` builds go to beta.
+- **Lighter on tokens.** Old history is compressed in the background, tool output is trimmed, and clear routing rules skip the extra model call.
 
 ## Screenshots
 
@@ -32,63 +29,61 @@
 | ![First-run setup](docs/images/01-welcome.png) | ![Live reasoning](docs/images/03-thinking.png) |
 | ![Settings](docs/images/05-settings.png) | ![Light theme](docs/images/07-light-theme.png) |
 
-More over in [docs/images](docs/images).
+More in [docs/images](docs/images).
 
 ---
 
-## Get going in 3 minutes
+## Get started
 
-**First, get one model provider working.** The setup guide walks you through it: pick a preset, paste your key, hit "Test connection" — if it says `ok`, you're good. Four ways to do this for free:
+**First, get one model working.** The welcome screen walks you through it: pick a preset, paste a key, hit "Test connection". If it returns `ok`, you're set. Free routes:
 
-| Option | Where to get a key | The deal |
+| Option | Where | What you get |
 | --- | --- | --- |
-| OpenRouter free models | <https://openrouter.ai/keys> | Models with a `:free` tag cost nothing |
-| Groq | <https://console.groq.com/keys> | Free quota resets daily, and it's fast |
-| SiliconFlow | <https://cloud.siliconflow.cn/account/ak> | A bunch of 7B models stay free long-term |
-| Ollama at home | No key needed | Run `ollama pull qwen2.5:7b` and you're fully offline |
+| OpenRouter free models | <https://openrouter.ai/keys> | Models ending in `:free`, no cost |
+| Groq | <https://console.groq.com/keys> | Daily free quota, very fast |
+| SiliconFlow | <https://cloud.siliconflow.cn/account/ak> | Several 7B models stay free |
+| Ollama | No key needed | `ollama pull qwen2.5:7b`, then fully offline |
 
-**Then flip on Free-first** (Settings → Providers → `freeMode`) so it picks free models for you.
+**Turn on Free-first** under Settings → Providers if you want it to pick free models for you.
 
-**Then just tell it what you want.** Like this:
+**Then just say what you want.** For example:
 
 ```
 Take every .xlsx under D:\reports, put it in one table, total sales by month,
 save it as summary.xlsx, and draw a trend chart.
 ```
 
-The orchestrator passes that to the Data agent, which scans the folder, crunches the numbers with pandas, saves the file, and draws the chart. You get to watch it happen.
+The orchestrator hands that to the Data agent. It scans the folder, crunches the numbers, saves the file, draws the chart, and shows you each step.
 
 ---
 
-## Installing it
+## Install
 
-Grab `Run-worker-0.0.3d-Windows-x64-setup.exe` (about 81 MB) from [Releases](https://github.com/LHRonline/Run-worker/releases/latest) and double-click it.
+Download `Run-worker-0.0.4-Windows-x64-setup.exe` from [Releases](https://github.com/LHRonline/Run-worker/releases/latest) and double-click it. About 81 MB.
 
 | | |
 | --- | --- |
 | OS | **Windows 10 / 11, 64-bit only** |
-| Chip | **x64 / AMD64** — no ARM or 32-bit build, sorry |
-| Runtime | **Already included.** Electron brings its own Chromium and Node, so you install nothing else |
+| Chip | **x64 / AMD64** (no ARM or 32-bit build) |
+| Runtime | **Already included** — Electron brings Chromium and Node |
 | Admin rights | Not needed |
 
-You can pick where it installs, it drops a Desktop shortcut, and uninstalling keeps your chats and settings. Silent-install flags are over in [docs/INSTALL.md](docs/INSTALL.md).
+You can pick the install folder and get a desktop shortcut. Uninstalling keeps your chats and settings. Silent-install flags live in [docs/INSTALL.md](docs/INSTALL.md).
 
-Want to build it yourself? You'll need Node.js 20+:
+To build from source you'll need Node.js 20+:
 
 ```bash
 git clone https://github.com/LHRonline/Run-worker.git && cd Run-worker
 npm install && npm run dev
 ```
 
-> Heads up: no official builds for macOS, Linux or ARM yet. It's built for Windows and hasn't been tested elsewhere.
+> No official macOS, Linux, or ARM builds yet. This one is built and tested for Windows.
 
 ---
 
-## Where to go next
-
-- [Get going in 3 minutes](#get-going-in-3-minutes) · [docs/INSTALL.md](docs/INSTALL.md) for install options
+- [Get started](#get-started) · [docs/INSTALL.md](docs/INSTALL.md) for install options
 - [docs/API.md](docs/API.md) for provider setup and common errors
-- [docs/AGENTS.md](docs/AGENTS.md) for what each of the 8 agents is good at
-- [CHANGELOG.md](CHANGELOG.md) for what changed between versions
+- [docs/AGENTS.md](docs/AGENTS.md) for what each agent is good at
+- [CHANGELOG.md](CHANGELOG.md) for version history
 
 MIT © 2026 Run worker Team

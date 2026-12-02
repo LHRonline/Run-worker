@@ -6,7 +6,7 @@
 
 **一个真正能动手的桌面 Agent：多智能体调度 + 直接操作你的电脑 + MCP 连接器 + 本地知识库，并把 token 花在刀刃上。**
 
-![version](https://img.shields.io/badge/version-0.0.3d-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
+![version](https://img.shields.io/badge/version-0.0.4-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
 
 ---
 
@@ -22,8 +22,8 @@
 | 长期记忆 | 记住偏好、事实、指令；对回复点「纠正」即可持续生效 |
 | 工作区隔离 | 每个文件夹各存一份记忆与产物，切换工作区互不串扰 |
 | 定时任务 | cron / 间隔 / 单次，结果可写回知识库 |
-| 应用内升级 | 检查 → 下载 → SHA-256 校验 → 静默安装，全程有进度 |
-| 省 token | 滚动摘要、工具输出截断、直给模式，默认开启 |
+| 应用内升级 | 检查 → 下载 → SHA-256 校验 → 静默安装，全程有进度；stable 只发正式版，a/b/c/d 字母版进 beta |
+| 省 token | 规则路由直接命中、后台摘要、历史裁剪、工具输出截断、直给模式，默认开启 |
 
 ## 界面预览
 
@@ -62,7 +62,7 @@
 
 ## 安装
 
-从 [Releases](https://github.com/LHRonline/Run-worker/releases/latest) 下载 `Run-worker-0.0.3d-Windows-x64-setup.exe`（约 81 MB），双击运行。
+从 [Releases](https://github.com/LHRonline/Run-worker/releases/latest) 下载 `Run-worker-0.0.4-Windows-x64-setup.exe`（约 81 MB），双击运行。正式版只有数字版本号；带 a/b/c/d 字母的版本属于 beta 前瞻通道。
 
 | 项目 | 要求 |
 | --- | --- |

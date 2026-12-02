@@ -102,6 +102,13 @@ function parseVersion(raw: string): ParsedVersion | null {
   return { nums, letter, pre };
 }
 
+/** 带字母后缀（0.0.3a）或 -beta/-rc 等标识的都属于 beta 前瞻通道；stable 只认纯数字版本 */
+export function isBetaVersion(raw: string): boolean {
+  const parsed = parseVersion(raw);
+  if (!parsed) return false;
+  return parsed.letter > 0 || parsed.pre.length > 0;
+}
+
 /** semver 比较：a > b 返回 1，相等 0，小于 -1 */
 export function compareVersion(a: string, b: string): number {
   const va = parseVersion(a);
@@ -152,7 +159,7 @@ function httpErrorMessage(
   headers: { get(name: string): string | null },
   github: boolean,
 ): string {
-  if (status === 404) return '更新源仓库不存在或无权访问（HTTP 404），请检查设置中的更新源';
+  if (status === 404) return '更新源仓库不存在或无权访问（HTTP 404），请检查内置更新地址';
   if (status === 401) return '更新源需要授权（HTTP 401），请确认仓库是否私有';
   if (status === 403) {
     const remaining = headers.get('x-ratelimit-remaining');
@@ -223,7 +230,7 @@ export function createUpdater(deps: PlatformDeps & { appVersion: string; repoUrl
     }
     repo = repo.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
     if (!repo.includes('/')) {
-      throw new Error('未配置更新源（请在设置中填写 owner/repo）');
+      throw new Error('未配置内置更新源');
     }
     return { url: `https://api.github.com/repos/${repo}/releases`, github: true };
   }
@@ -324,12 +331,18 @@ export function createUpdater(deps: PlatformDeps & { appVersion: string; repoUrl
       const obj = parsed as ReleaseItem & { version?: string };
       if (typeof obj.version === 'string') {
         const latest = obj.version.replace(/^v/i, '');
+        const beta = isBetaVersion(latest);
+        if (channel === 'stable' && beta) {
+          last = emptyInfo(now, '暂无正式版本可用');
+          writeCache(last);
+          return last;
+        }
         const available = compareVersion(latest, deps.appVersion) > 0;
         last = {
           currentVersion: deps.appVersion,
           latestVersion: latest,
           available,
-          prerelease: /-/.test(latest),
+          prerelease: beta,
           notes: String(obj.notes ?? obj.body ?? ''),
           publishedAt: obj.published_at,
           downloadUrl: pickDownloadUrl(obj),
@@ -357,9 +370,9 @@ export function createUpdater(deps: PlatformDeps & { appVersion: string; repoUrl
     const usable = releases.filter((r) => {
       if (!r || r.draft) return false;
       const tag = String(r.tag_name ?? r.version ?? '').trim();
-      if (!tag) return false;
-      if (!parseVersion(tag)) return false;
-      if (channel === 'stable' && r.prerelease) return false;
+      if (!tag || !parseVersion(tag)) return false;
+      // 字母版（0.0.4a 等）即使 Release 没标 prerelease，也只进 beta 前瞻通道
+      if (channel === 'stable' && (r.prerelease || isBetaVersion(tag))) return false;
       return true;
     });
 
@@ -382,7 +395,7 @@ export function createUpdater(deps: PlatformDeps & { appVersion: string; repoUrl
       currentVersion: deps.appVersion,
       latestVersion,
       available,
-      prerelease: !!latestRelease.prerelease,
+      prerelease: !!latestRelease.prerelease || isBetaVersion(latestVersion),
       notes: String(latestRelease.body ?? latestRelease.notes ?? '').slice(0, 8000),
       publishedAt: latestRelease.published_at,
       downloadUrl: pickDownloadUrl(latestRelease),
