@@ -767,7 +767,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       newConversation: async (agentId, title, workspaceId) => {
         try {
-          const bind = workspaceId ?? stateRef.current.activeWorkspaceId ?? undefined;
+          // 顶部「新建对话」只进「最近对话」；工作区对话只通过工作区行的
+          // 「在这个工作区新建对话」创建（显式传入 workspaceId）。活跃工作区
+          // 不再自动固定新对话，避免「新建的对话跑进工作区找不到」。
+          const bind = workspaceId ?? undefined;
           // agentId 必须随 create 一起落库，否则从 Agent 广场建的对话重启后会退回 orchestrator
           const conv = await api.conversations.create(title, bind, agentId ?? undefined);
           const next = agentId ? { ...conv, agentId } : conv;
@@ -975,7 +978,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         let convId = snapshot.activeId;
         try {
           if (!convId || !snapshot.conversations[convId]) {
-            const conv = await api.conversations.create(shortTitle(clean), stateRef.current.activeWorkspaceId ?? undefined);
+            // 与「新建对话」按钮一致：自动建的会话不绑定工作区，落在「最近对话」
+            const conv = await api.conversations.create(shortTitle(clean));
             dispatch({ type: 'UPSERT_CONV', conversation: conv });
             convId = conv.id;
           }

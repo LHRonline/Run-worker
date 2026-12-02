@@ -139,7 +139,6 @@ export function Sidebar() {
   );
 
   const wsMenuWorkspace = wsMenu ? workspaces.find((w) => w.id === wsMenu.id) ?? null : null;
-  const activeWsName = workspaces.find((w) => w.id === activeWorkspaceId)?.name;
 
   const providerName = settings.providers.find((p) => p.id === settings.activeProviderId)?.name ?? '未配置渠道';
   const theme = settings.appearance.theme;
@@ -162,17 +161,6 @@ export function Sidebar() {
           </span>
           <span className="label">新建对话</span>
         </button>
-        {activeWorkspaceId ? (
-          <button
-            type="button"
-            className="ws-pinned"
-            title="接下来的新对话会固定到这个文件夹，点击取消固定"
-            onClick={() => actions.setActiveWorkspace(null)}
-          >
-            <span className="ws-pinned-name">固定在：{activeWsName ?? '工作区'}</span>
-            <span className="ws-pinned-x">✕</span>
-          </button>
-        ) : null}
         <div className="search-box">
           <Icon name="search" size={13} className="search-ic" />
           <input
@@ -288,7 +276,7 @@ export function Sidebar() {
               <button
                 type="button"
                 className="section-act"
-                title="选一个文件夹作为工作区，之后的新对话都固定在这里"
+                title="选一个文件夹作为工作区，工作区里的对话独立分组显示"
                 onClick={() => void addTopWorkspace()}
               >
                 ＋ 添加
@@ -306,7 +294,7 @@ export function Sidebar() {
                   activeWorkspaceId,
                   openMap: wsOpen,
                   toggleOpen: (id) => setWsOpen((prev) => ({ ...prev, [id]: !(prev[id] ?? true) })),
-                  pick: (id) => actions.setActiveWorkspace(id),
+                  pick: (id) => actions.setActiveWorkspace(activeWorkspaceId === id ? null : id),
                   newChat: newChatIn,
                   openMenu: (ws, e) => {
                     setWsOpen((prev) => ({ ...prev, [ws.id]: true }));
