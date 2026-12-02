@@ -4,8 +4,10 @@
 
 | 版本 | 安全更新 |
 | --- | --- |
-| 最新发布版本（当前 `0.0.3c`） | ✅ |
+| 最新发布版本（当前 ![最新版本](https://img.shields.io/github/v/release/LHRonline/Run-worker?label=当前版本)） | ✅ |
 | 更早版本 | ❌ 建议先升级到最新补丁版本 |
+
+徽章从 GitHub Releases 实时读取，发布新版本后会自动显示为最新版本号，无需手动改这里。
 
 ## 报告漏洞
 

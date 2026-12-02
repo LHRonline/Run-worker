@@ -6,7 +6,7 @@
 
 **一个真正能动手的桌面 Agent：多智能体调度 + 直接操作你的电脑 + MCP 连接器 + 本地知识库，并把 token 花在刀刃上。**
 
-![version](https://img.shields.io/badge/version-0.0.4-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
+![version](https://img.shields.io/github/v/release/LHRonline/Run-worker?label=version) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
 
 ---
 
@@ -62,7 +62,7 @@
 
 ## 安装
 
-从 [Releases](https://github.com/LHRonline/Run-worker/releases/latest) 下载 `Run-worker-0.0.4-Windows-x64-setup.exe`（约 81 MB），双击运行。正式版只有数字版本号；带 a/b/c/d 字母的版本属于 beta 前瞻通道。
+从 [Releases 最新页](https://github.com/LHRonline/Run-worker/releases/latest) 下载最新的 `Run-worker-*-Windows-x64-setup.exe`（约 81 MB），双击运行即可。正式版只有数字版本号；带 a/b/c/d 字母的版本属于 beta 前瞻通道。
 
 | 项目 | 要求 |
 | --- | --- |

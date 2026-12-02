@@ -6,7 +6,7 @@
 
 **A desktop agent that actually does the work. It picks the right helper, runs commands on your machine, plugs into your MCP tools, and searches your local files — without wasting tokens on small talk.**
 
-![version](https://img.shields.io/badge/version-0.0.4-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
+![version](https://img.shields.io/github/v/release/LHRonline/Run-worker?label=version) ![license](https://img.shields.io/badge/license-MIT-green) ![platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078d4) ![electron](https://img.shields.io/badge/electron-33.4.11-47848f)
 
 ---
 
@@ -59,7 +59,7 @@ The orchestrator hands that to the Data agent. It scans the folder, crunches the
 
 ## Install
 
-Download `Run-worker-0.0.4-Windows-x64-setup.exe` from [Releases](https://github.com/LHRonline/Run-worker/releases/latest) and double-click it. About 81 MB.
+Grab the latest `Run-worker-*-Windows-x64-setup.exe` from the [latest release](https://github.com/LHRonline/Run-worker/releases/latest) and double-click it. About 81 MB.
 
 | | |
 | --- | --- |
