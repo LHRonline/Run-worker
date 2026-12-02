@@ -221,7 +221,7 @@ export const CURRENT_RELEASE_NOTES: {
   sections: ReleaseNoteSection[];
 } = {
   summary: '更快也更省：知识库上下文不再打穿前缀缓存，短寒暄不走模型路由，重复工具调用提前拦截，另修一个后台压缩挂起问题。',
-  publishedAt: '2026-12-03T00:00:00Z',
+  publishedAt: '2026-12-02T19:25:43Z',
   sections: [
     {
       title: '本次优化（0.0.4b）',
