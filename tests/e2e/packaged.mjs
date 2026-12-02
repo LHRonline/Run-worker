@@ -14,6 +14,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../..');
@@ -534,6 +535,12 @@ async function main() {
     'I1 设置页内「查看本次更新内容」弹窗层级高于设置页（0.0.3c 回归）',
     'src/renderer/styles/layout.css .overlay z-index 必须 > .settings-overlay',
     async () => {
+      // 期望日期取自编译产物的 CURRENT_RELEASE_NOTES.publishedAt，随版本自动更新
+      const require = createRequire(import.meta.url);
+      const { CURRENT_RELEASE_NOTES } = require('../../dist-electron/shared/presets.js');
+      const published = new Date(CURRENT_RELEASE_NOTES.publishedAt);
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const expectedLabel = `${published.getFullYear()}-${pad2(published.getMonth() + 1)}-${pad2(published.getDate())} ${pad2(published.getHours())}:${pad2(published.getMinutes())}`;
       const result = await evaluate(
         `(async () => {
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -562,11 +569,7 @@ async function main() {
         if (!ov) throw new Error('点击后未出现 .overlay 弹窗（被设置页遮挡）');
         const sub = ov.querySelector('.modal-head .sub');
         const subText = sub ? (sub.textContent || '') : '';
-        // 期望日期取自编译产物的 CURRENT_RELEASE_NOTES.publishedAt，随版本自动更新
-        const { CURRENT_RELEASE_NOTES } = require('../../dist-electron/shared/presets.js');
-        const expected = new Date(CURRENT_RELEASE_NOTES.publishedAt);
-        const pad = (n) => String(n).padStart(2, '0');
-        const label = expected.getFullYear() + '-' + pad(expected.getMonth() + 1) + '-' + pad(expected.getDate()) + ' ' + pad(expected.getHours()) + ':' + pad(expected.getMinutes());
+        const label = ${JSON.stringify(expectedLabel)}; // Node 侧按当前版本发布时间注入
         if (!subText.includes(label)) throw new Error('更新内容日期不是当前版本的发布时间(' + label + ')：' + subText);
         if (subText.includes('2026-11-12')) throw new Error('更新内容仍显示旧日期：' + subText);
         const settings = q('.settings-overlay');
