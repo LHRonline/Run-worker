@@ -291,12 +291,16 @@ export class ChatService {
 
   private systemPrompt(settings: Settings, agent: AgentId, knowledge: string, workspaceDir: string, workspaceId?: string | null): string {
     const memoryDigest = settings.memory.enabled && settings.memory.longTerm ? this.ctx.memoryForWorkspace(workspaceId).digest(1000) : '';
+    // 前缀缓存优化开启时，知识库上下文不进系统提示：它几乎每轮都变，
+    // 放在第 0 条消息里会把服务商的前缀缓存整个打穿（每轮多付全量输入费）。
+    // 改由主循环把它作为独立上下文消息插到用户消息之前。
+    const inlineKnowledge = settings.tokenSave.cacheFriendlyPrefix ? '' : knowledge;
     const base = buildSystemPrompt({
       persona: settings.persona,
       agent: agentDescriptor(agent),
       duty: agentRuntime(agent).duty,
       memory: memoryDigest,
-      knowledge,
+      knowledge: inlineKnowledge,
       workspaceDir,
       toolsEnabled: true,
       thinking: settings.thinking.enabled,
@@ -409,7 +413,10 @@ export class ChatService {
     // 1) 历史压缩改到后台：主请求先发出，摘要完成后再落到最新会话，不阻塞当前回复
     let kbContext = '';
     let kbCitations: Citation[] = [];
-    const kbPromise = this.searchKnowledge(req.text);
+    // 演示模式用不到知识库上下文，不必白跑一次检索
+    const kbPromise = resolved.target
+      ? this.searchKnowledge(req.text)
+      : Promise.resolve({ context: '', citations: [] });
 
     if (resolved.target && settings.tokenSave.enabled) {
       const targetForSummary = resolved.target;
@@ -601,6 +608,14 @@ export class ChatService {
     /* ---------------------------- 主循环 ---------------------------- */
     const workspaceDir = this.workspaceFor(conv);
     const messages: LlmMessage[] = [{ role: 'system', content: this.systemPrompt(settings, agent, kbContext, workspaceDir, conv.workspaceId) }, ...history];
+    // 缓存友好的知识库注入：紧跟在历史之后、用户消息之前，
+    // 系统提示（0 号位）保持逐字节稳定，服务商前缀缓存可以持续命中
+    if (kbContext && settings.tokenSave.cacheFriendlyPrefix) {
+      messages.push({
+        role: 'system',
+        content: `以下是从用户本地知识库检索到的片段，回答涉及这些内容时以此为准，并标注来源：\n${kbContext}`,
+      });
+    }
     const userParts = attachmentsToParts(req.attachments);
     messages.push(
       userParts.length > 0
@@ -763,6 +778,10 @@ export class ChatService {
       end('error');
       return { text: '', conversationId: conv.id };
     } finally {
+      // 主请求因故从未发出时（如刚发送就点停止），onRequestStart 不会触发，
+      // 后台压缩会永远卡在 await mainStarted；Promise resolve 幂等，这里兜底放行，
+      // 让挂起的摘要请求走完自身的 aborted 守卫后安全结束，不泄漏闭包。
+      startCompression?.();
       releaseCompressionWrite?.();
     }
   }

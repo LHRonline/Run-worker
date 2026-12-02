@@ -100,9 +100,11 @@ export async function routeTask(opts: RouteOptions): Promise<RouteDecision> {
   const fallback = ruleRoute(text, current, settings.agent.autoDelegate);
   // 关键词已经明确命中时直接采用规则，省掉一次路由请求与首字等待
   if (!settings.agent.autoDelegate || fallback.reason === '关键词规则命中' || !target) return fallback;
+  // 极短的寒暄/语气词几乎总是由总调度处理，不值得为它等一次路由请求
+  if (text.trim().length < 8) return fallback;
 
   try {
-    const raw = await completeText(target, `用户消息：\n${text.slice(0, 1200)}`, {
+    const raw = await completeText(target, `用户消息：\n${text.slice(0, 600)}`, {
       system: ROUTE_SYSTEM,
       temperature: 0,
       maxTokens: 220,
@@ -379,7 +381,9 @@ export async function runAgentLoop(opts: LoopOptions): Promise<LoopResult> {
       // 先推一条 running 给界面，最终结果再单独入库
       emit({ ...record });
 
-      if (hit >= 2) {
+      // 相同工具+相同参数第 2 次调用直接拦截：结果已在上下文里，
+      // 放行只会多一次工具往返；模型收到提示后可换参数或继续作答
+      if (hit >= 1) {
         const blocked: ToolCallRecord = {
           ...record,
           status: 'error',

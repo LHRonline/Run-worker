@@ -71,6 +71,108 @@ test('路由：规则命中直接用规则，不额外发 LLM 请求', async () 
   }
 });
 
+/* 1b) 极短寒暄不触发 LLM 路由 */
+test('路由：极短寒暄直接由总调度处理，不发路由请求', async () => {
+  let hits = 0;
+  const { server, port } = await listen(async (_req, res) => {
+    hits += 1;
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { content: '{"agentId":"code","reason":"不应被调用"}' } }] }));
+  });
+  try {
+    const settings = createDefaultSettings();
+    for (const text of ['你好', '谢谢！', '嗯嗯']) {
+      const decision = await routeTask({ text, current: 'orchestrator', settings, target: target(port) });
+      assert.equal(decision.agentId, 'orchestrator', `"${text}" 应保持总调度`);
+      assert.equal(decision.usedLlm, false);
+    }
+    assert.equal(hits, 0, `短文本不应产生路由请求，实际 ${hits} 次`);
+  } finally {
+    server.close();
+  }
+});
+
+/* 1c) 相同工具+相同参数的重复调用应在第二次就被拦截 */
+test('工具去重：相同参数第 2 次调用直接拦截，不再真实执行', async () => {
+  const { runAgentLoop } = require(path.join(DIST, 'main/agents/orchestrator.js'));
+  const executed = [];
+  let dedupRound = 0;
+  const registry = {
+    schemas: () => [
+      { type: 'function', function: { name: 'demo.tool', description: '演示工具', parameters: { type: 'object', properties: {} } } },
+    ],
+    execute: async (name, args) => {
+      executed.push({ name, args });
+      return { ok: true, content: `第 ${executed.length} 次结果` };
+    },
+  };
+
+  const { server, port } = await listen(async (_req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    const send = (obj) => res.write(`data: ${JSON.stringify(obj)}\n\n`);
+    dedupRound += 1;
+    if (dedupRound === 1) {
+      // 一轮里模型对同一工具发了两次完全相同的调用
+      send({
+        choices: [{
+          delta: {
+            tool_calls: [
+              { index: 0, id: 'call_a', type: 'function', function: { name: 'demo_tool', arguments: '{"q":"同样的参数"}' } },
+              { index: 1, id: 'call_b', type: 'function', function: { name: 'demo_tool', arguments: '{"q":"同样的参数"}' } },
+            ],
+          },
+          finish_reason: 'tool_calls',
+        }],
+      });
+    } else {
+      send({ choices: [{ delta: { content: '完成' }, finish_reason: 'stop' }] });
+    }
+    res.write('data: [DONE]\n\n');
+    res.end();
+  });
+
+  const noop = () => {};
+  const rt = {
+    settings: () => ({}),
+    permissions: null,
+    memory: null,
+    kb: null,
+    scheduler: null,
+    mcp: null,
+    log: { info: noop, warn: noop, error: noop, debug: noop },
+    workspace: () => '.',
+    artifactsDir: '.',
+    askApproval: async () => true,
+    notify: noop,
+  };
+  const events = [];
+  const controller = new AbortController();
+  try {
+    const result = await runAgentLoop({
+      target: { providerId: 'test', baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: 'x', model: 'm' },
+      agent: 'orchestrator',
+      messages: [{ role: 'user', content: '调用两次工具' }],
+      maxSteps: 3,
+      temperature: 0,
+      maxOutputTokens: 512,
+      toolsEnabled: true,
+      toolOutputLimit: 4000,
+      signal: controller.signal,
+      deps: { runId: 'run-dedup', rt, emitRun: (e) => events.push(e) },
+      registry,
+      onDelta: noop,
+      onReasoning: noop,
+    });
+    assert.equal(executed.length, 1, `相同参数只应真实执行 1 次，实际 ${executed.length} 次`);
+    const statuses = result.toolCalls.map((t) => t.status);
+    assert.deepEqual(statuses.sort(), ['done', 'error'], '一次执行成功、一次被拦截');
+    const blocked = result.toolCalls.find((t) => t.status === 'error');
+    assert.match(blocked.error || '', /重复调用/, '拦截记录应说明原因');
+  } finally {
+    server.close();
+  }
+});
+
 /* 2) 长历史触发摘要时，主回复先发出；摘要不阻塞当前回复 */
 test('历史压缩：主回复先于摘要请求发出，且压缩不丢本轮消息', async () => {
   const requests = [];
@@ -175,7 +277,7 @@ test('检索与路由并行：KB 检索未结束时，路由请求已经发出',
     };
 
     const conv = ctx.store.createConversation('并行测试');
-    ctx.chat.send({ conversationId: conv.id, text: '这件事你怎么看' });
+    ctx.chat.send({ conversationId: conv.id, text: '请帮我综合评估一下这个项目的整体方案设计，说说你觉得哪里做得好、哪里还有明显的短板和改进空间' });
     // 给路由一点时间发出；若仍是串行，KB 未释放时路由绝不会发出
     await new Promise((r) => setTimeout(r, 180));
     assert.equal(routeRequested, true, 'KB 检索未返回时路由就应已发出，不能串行等待');
@@ -183,6 +285,55 @@ test('检索与路由并行：KB 检索未结束时，路由请求已经发出',
     await run.promise;
     const saved = ctx.store.getConversation(conv.id);
     assert.ok(saved.messages.some((m) => m.role === 'assistant' && m.content === '完成'));
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* 3b) 缓存友好：KB 上下文不再进 0 号位系统提示，改在用户消息之前注入 */
+test('缓存友好：知识库上下文不进系统提示，作为独立消息插在用户消息之前', async () => {
+  const bodies = [];
+  const { server, port } = await listen(async (req, res) => {
+    const raw = await readBody(req);
+    bodies.push(JSON.parse(raw));
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    res.write('data: {"choices":[{"delta":{"content":"完成"}}]}\n\n');
+    res.write('data: [DONE]\n\n');
+    res.end();
+  });
+
+  const dir = mkdtempSync(path.join(tmpdir(), 'rw-v004-kbcache-'));
+  try {
+    const run = waitRun();
+    const ctx = createContext({ dataDir: dir, appInfo: { version: '0.0.4', repoUrl: 'LHRonline/Run-worker' }, emit: run.emit });
+    const settings = ctx.store.getSettings();
+    settings.providers = [{ id: 'test', name: '测试', kind: 'custom', baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: 'x', models: ['m'], enabled: true }];
+    settings.activeProviderId = 'test';
+    settings.activeModel = 'm';
+    settings.agent.autoDelegate = false;
+    settings.memory.autoExtract = false;
+    ctx.store.updateSettings(settings);
+
+    ctx.kb.stats = () => ({ sources: 1 });
+    ctx.kb.search = async () => [
+      { title: '预算表', path: 'D:/docs/预算.csv', snippet: '项目预算总额 120 万', score: 0.9 },
+    ];
+
+    const conv = ctx.store.createConversation('KB 缓存测试');
+    ctx.chat.send({ conversationId: conv.id, text: '结合资料说说预算情况' });
+    await run.promise;
+
+    assert.ok(bodies.length >= 1);
+    const body = bodies[bodies.length - 1];
+    assert.equal(body.messages[0].role, 'system');
+    assert.ok(!body.messages[0].content.includes('项目预算总额'), '0 号位系统提示不应再包含 KB 内容（否则前缀缓存每轮失效）');
+    const kbMsg = body.messages.find((m) => m.role === 'system' && String(m.content).includes('项目预算总额'));
+    assert.ok(kbMsg, 'KB 内容应作为独立 system 消息注入');
+    const kbIdx = body.messages.indexOf(kbMsg);
+    const lastIdx = body.messages.length - 1;
+    assert.equal(body.messages[lastIdx].role, 'user', '最后一条应是本轮用户消息');
+    assert.ok(kbIdx > 0 && kbIdx < lastIdx, 'KB 消息应位于历史之后、用户消息之前');
   } finally {
     server.close();
     rmSync(dir, { recursive: true, force: true });
