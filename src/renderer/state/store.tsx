@@ -386,7 +386,8 @@ function reducer(state: AppState, action: Action): AppState {
     case 'SET_SETTINGS':
       return { ...state, settings: action.settings };
     case 'SET_VIEW':
-      return { ...state, view: action.view, settingsOpen: false };
+      // 切界面时一并收起设置页与更新弹窗，否则模态会盖在新界面上，看起来像点了按钮没反应
+      return { ...state, view: action.view, settingsOpen: false, releaseNotesOpen: false };
     case 'SET_UI':
       return { ...state, ui: { ...state.ui, ...action.patch } };
     case 'SET_ACTIVE':

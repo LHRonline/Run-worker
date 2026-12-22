@@ -41,6 +41,12 @@ jobs:
       - name: 类型检查
         run: npm run typecheck
 
+      - name: UI 交互审计（按钮接线 / 导航目标 / 悬空调用）
+        run: npm run audit:ui
+
+      - name: 单元测试
+        run: npm test
+
       - name: 构建
         run: npm run build
 

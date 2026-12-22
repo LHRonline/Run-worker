@@ -1,7 +1,7 @@
 {
   "name": "run-worker",
   "productName": "Run worker",
-  "version": "0.0.4b",
+  "version": "0.0.4c",
   "description": "Run worker — 桌面端全能 Agent，多智能体调度的万能系统助手",
   "main": "dist-electron/main/index.js",
   "author": {
@@ -35,6 +35,7 @@
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder --win nsis",
     "release": "npm run dist",
+    "audit:ui": "node scripts/audit-ui.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "npx tsc -p tsconfig.main.json && vite build && node scripts/run-e2e.mjs",
     "test:e2e:only": "node scripts/run-e2e.mjs",

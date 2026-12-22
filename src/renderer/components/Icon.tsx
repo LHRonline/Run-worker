@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 /* 统一的线性图标集：20×20 画布、1.5 描边、圆头端点，保证侧栏与设置导航风格一致 */
 export type IconName =
+  | 'chat'
   | 'agents'
   | 'tasks'
   | 'kb'
@@ -32,6 +33,12 @@ export type IconName =
   | 'system';
 
 const P: Record<IconName, ReactNode> = {
+  chat: (
+    <>
+      <path d="M16.5 9.2c0 3.3-2.9 6-6.5 6-.8 0-1.6-.1-2.3-.4L3.8 16l1.2-3.3a5.7 5.7 0 0 1-1.5-3.8c0-3.3 2.9-6 6.5-6s6.5 2.7 6.5 6z" />
+      <path d="M7.2 9.2h5.6M7.2 11.6h3.4" />
+    </>
+  ),
   agents: (
     <>
       <rect x="3" y="3" width="6" height="6" rx="1.8" />

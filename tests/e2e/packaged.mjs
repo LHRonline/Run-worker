@@ -634,6 +634,66 @@ async function main() {
     },
   );
 
+  /* J. 界面导航全通：每个导航按钮都到对应界面，模态不会盖住新界面 */
+  await step(
+    'J1 六个界面按钮逐一可达，切界面时模态自动收起（导航全通）',
+    'Sidebar.tsx NAV ↔ App.tsx view 分支 ↔ store SET_VIEW',
+    async () => {
+      const result = await evaluate(
+        `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const q = (s) => document.querySelector(s);
+        const qa = (s) => [...document.querySelectorAll(s)];
+        const click = (el) => { if (el) el.click(); };
+        const nav = (label) => qa('.nav-item').find((b) => (b.textContent || '').includes(label));
+        // 前置：I1 留下了设置页与更新弹窗，先收干净
+        click(q('.modal-close'));
+        click(q('[title="关闭设置"]'));
+        await sleep(200);
+        if (q('.overlay') || q('.settings-overlay')) throw new Error('前置模态未清理干净');
+
+        const expected = [
+          ['对话', null],
+          ['Agent 广场', 'Agent 广场'],
+          ['定时任务', '定时任务'],
+          ['知识库', '知识库'],
+          ['MCP 连接器', 'MCP 连接器'],
+          ['记忆', '记忆'],
+        ];
+        const navs = qa('.nav-item');
+        if (navs.length !== expected.length) throw new Error('导航按钮数量=' + navs.length + '，期望 ' + expected.length);
+        const reached = [];
+        const arrived = (title) => title
+          ? !!q('.page-title') && q('.page-title').textContent.includes(title)
+          : (!!q('.chat') || !!q('.chat-empty')) && !q('.page-title');
+        for (const [label, title] of expected) {
+          const btn = nav(label);
+          if (!btn) throw new Error('找不到导航按钮：' + label);
+          click(btn);
+          let tries = 0;
+          while (tries++ < 30 && !arrived(title)) await sleep(50);
+          if (!arrived(title)) throw new Error('点击「' + label + '」后未到达对应界面，当前标题=' + (q('.page-title') && q('.page-title').textContent));
+          if (!nav(label).classList.contains('active')) throw new Error('「' + label + '」已到达但按钮未高亮');
+          reached.push(label);
+        }
+        // 更新弹窗开着时点导航，也应直接落到界面（模态不能盖住新界面）
+        click(q('.version-click'));
+        await sleep(150);
+        if (!q('.overlay')) throw new Error('版本徽章未打开更新弹窗');
+        click(nav('记忆'));
+        await sleep(200);
+        if (q('.overlay')) throw new Error('切界面后更新弹窗仍盖在上面');
+        if (!q('.page-title') || !q('.page-title').textContent.includes('记忆')) throw new Error('弹窗开着时没能到达记忆界面');
+        click(nav('对话'));
+        await sleep(150);
+        return '已到达：' + reached.join(' / ') + '；弹窗不遮挡';
+      })()`,
+        { awaitPromise: true, timeout: 30000 },
+      );
+      return result;
+    },
+  );
+
   clearTimeout(guard);
   const okBeforeExit = results.every((r) => r.ok);
 

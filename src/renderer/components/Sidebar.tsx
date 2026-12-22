@@ -7,6 +7,7 @@ import { Icon, type IconName } from './Icon';
 import { Confirm } from './Modal';
 
 const NAV: { key: View; label: string; icon: IconName }[] = [
+  { key: 'chat', label: '对话', icon: 'chat' },
   { key: 'agents', label: 'Agent 广场', icon: 'agents' },
   { key: 'tasks', label: '定时任务', icon: 'tasks' },
   { key: 'kb', label: '知识库', icon: 'kb' },
@@ -314,7 +315,7 @@ export function Sidebar() {
             )}
 
             <div className="section-label" style={{ marginTop: 8 }}>
-              功能
+              界面
             </div>
             <nav className="nav-group">
               {NAV.map((item) => {
