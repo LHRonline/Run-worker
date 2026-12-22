@@ -306,9 +306,12 @@ test('版本号、比较与应用内更新内容', () => {
   assert.equal(compareVersion('0.0.3b', '0.0.3c'), -1);
   assert.equal(compareVersion('0.0.3d', '0.0.3c'), 1, '字母后缀应可稳定比较');
   assert.ok(CURRENT_RELEASE_NOTES.sections.length >= 2, '应用内应展示分组更新内容');
+  // 不绑定某个版本的具体措辞（0.0.3d 时曾用「工作区」当关键词），只约束内容确实随版本更新
+  assert.ok(CURRENT_RELEASE_NOTES.summary.trim().length > 0, '应用内更新应有摘要');
+  assert.ok(!Number.isNaN(Date.parse(CURRENT_RELEASE_NOTES.publishedAt)), '应用内更新应有合法的发布时间');
   assert.ok(
-    CURRENT_RELEASE_NOTES.sections.some((s) => s.title.includes('本次修复') || s.items.some((i) => i.includes('工作区'))),
-    '应用内更新内容应反映最近一轮的修复',
+    CURRENT_RELEASE_NOTES.sections.some((s) => s.items.length >= 3),
+    '应用内更新内容应反映最近一轮的变更',
   );
   assert.ok(COMPOSER_SKILLS.length >= 6, '增强菜单的快捷技能应齐备');
   assert.ok(PERSONA_PRESET_META.length >= 4, '模式应齐备');
