@@ -221,7 +221,7 @@ export const CURRENT_RELEASE_NOTES: {
   sections: ReleaseNoteSection[];
 } = {
   summary: '按钮能到界面、界面有回得去的路；再加一套开发期自动审计，往后改 UI 不用人肉逐个点。',
-  publishedAt: '2026-12-22T00:00:00Z',
+  publishedAt: '2026-12-22T04:14:43Z',
   sections: [
     {
       title: '本次调整（0.0.4c）',
